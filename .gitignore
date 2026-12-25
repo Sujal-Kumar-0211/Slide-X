@@ -1,0 +1,24 @@
+# Gradle & Android build caches
+.gradle/
+build/
+app/build/
+core/build/
+local.properties
+*.class
+*.hprof
+*.log
+
+# IDE / OS metadata
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Raw temporary attachments (processed assets live under app/src/main/res, assets_out/, and download-page/)
+attachments/
+
+# Never commit signing keys, secrets, or tokens
+*.keystore
+*.jks
+.env
+*.token

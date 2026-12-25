@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android XML cannot express RFC-1918 wildcard IP ranges for user-configured local Ollama/LAN servers.
+  Plain HTTP is permitted ONLY for local LAN/localhost at runtime by NetworkPolicyHelper.requireSecurePublicTransport(),
+  which strictly rejects http:// for all public hostnames and public IP addresses.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
