@@ -30,27 +30,20 @@ The app is free and BYOK-based: you connect your own cloud API key or your own l
 
 ## Key Features
 
-- **Smooth Native Floating Cursor (60Hz&ndash;120Hz+):** Time-synced `Choreographer` motion keeps glide speed identical on 60Hz, 90Hz, 120Hz, and higher refresh-rate screens. The pointer arrow stays clean while moving and shows its concentric click ring only when tapping.
-- **Direct Typing with Per-Letter Ring Pulse:** When typing text into a field, the black cursor arrow hides automatically, text is entered directly, and a subtle white ring pulses across the active input as characters are typed. *(Exact character positions are used where the target app supports Android character bounds, with a smooth caret fallback otherwise.)*
-- **Dual Mode (Do It For Me / Guide Me):**
-  - **Do It For Me:** Automatically opens apps, taps, double-taps, long-presses, scrolls, swipes, and types with zero chat replies.
-  - **Guide Me (Draw):** Points, circles, boxes, or draws arrows on screen to guide you without clicking buttons for you.
-- **Fast Hybrid Execution:** Simple commands (`open`, `go back`, `scroll down`, `tap`, `double tap`, `type`, `box`, `stop`) run immediately on-device via the deterministic fast-path, while multi-step goals use a compact UI tree and optional vision screenshot fallback (Android 11 / API 30+).
-- **Strict English-Only Commands:** Voice and text commands are checked offline before any screen action or model call. Non-English commands are silently ignored.
-- **Mid-Task Interruption & Live Mode:** Tap the floating bubble while running to stop immediately, or toggle optional hands-free continuous English voice mode in Settings.
-- **Two-Tier Safety + Hard Payment Block:**
-  - **Tier 0 (Permanent Lock):** Payments, UPI, Google Pay, PhonePe, Paytm, BHIM, PayPal, banking apps, crypto wallets, CVV, OTP, UPI PIN, and checkout actions are always blocked.
-  - **Tier 1 (Automatic):** Regular navigation, scrolling, clicks, and typing run immediately and silently.
-  - **Tier 2 (Configurable Confirmation):** Optional quick confirmation overlay for uninstalls, destructive deletes, security setting changes, sending messages, and public posts.
+- **Always-On Native Cursor (No Floating App Logo):** Turn Slide-X ON inside the app and the exact pointer cursor appears directly on screen — listening automatically for English commands with zero floating logo bubble clutter. Stop anytime from the notification bar.
+- **Smooth Motion (60Hz&ndash;120Hz+):** Time-synced `Choreographer` animation keeps glide speed identical on 60Hz, 90Hz, 120Hz, and 144Hz displays. The arrow stays clean while moving and shows its concentric ring only on tap.
+- **Direct Typing with Per-Letter Ring Pulse:** While typing text into a field, the black cursor arrow hides automatically, text is entered directly, and a subtle white ring pulses as characters are typed.
+- **Live Provider Model Catalog:** Automatically loads every compatible chat, reasoning, and vision model for your configured API key or local Ollama server (image, video, audio, embedding, and moderation models are filtered out).
+- **Dual Mode (Do It For Me / Guide Me):** Execute multi-step actions automatically with zero chat replies, or switch to **Guide Me** to point, circle, box, and draw arrows without clicking.
+- **Strict English-Only Commands:** Voice commands are checked offline before any action or model call. Non-English speech is silently ignored.
+- **Two-Tier Safety + Hard Payment Block:** Payments, UPI, banking apps, crypto wallets, CVV, OTP, UPI PIN, and checkout buttons are permanently blocked.
 
-## Supported AI Providers (Strictly Non-Chinese)
-
-Slide-X enforces a local allowlist and model/host blocklist across every cloud hub and local endpoint so Chinese AI providers and models are excluded by policy.
+## Supported AI Providers
 
 - **Cloud API Providers (16):**
-  Google Gemini, OpenAI, Anthropic, NVIDIA APIs (NIM), Mistral AI, Cohere, xAI, Groq, Together AI, Fireworks AI, Perplexity, Amazon Bedrock / AWS AI, Microsoft Azure OpenAI / Foundry, Hugging Face Inference, Replicate, and OpenRouter *(automatically configured with provider exclusion routing)*.
+  Google Gemini, OpenAI, Anthropic, NVIDIA APIs (NIM), Mistral AI, Cohere, xAI, Groq, Together AI, Fireworks AI, Perplexity, Amazon Bedrock / AWS AI, Microsoft Azure OpenAI / Foundry, Hugging Face Inference, Replicate, and OpenRouter.
 - **Local / Self-Hosted Providers:**
-  Ollama (LAN/self-hosted with optional auth) and OpenAI-compatible local servers (such as LM Studio or llama.cpp server), strictly restricted to non-Chinese models.
+  Ollama (LAN/self-hosted with optional auth) and OpenAI-compatible local servers (such as LM Studio or llama.cpp server).
 
 ## Device Compatibility & Requirements
 
@@ -60,7 +53,7 @@ Slide-X enforces a local allowlist and model/host blocklist across every cloud h
 
 ## Project Structure
 
-- `core/` &mdash; Pure-Kotlin domain, provider adapters, non-Chinese policy guard, English command gate, safety policies, fast-path router, and self-tests (kept free of Android imports for future iOS modularity).
+- `core/` &mdash; Pure-Kotlin domain, provider adapters, model capability filter, policy guard, English command gate, safety policies, fast-path router, and self-tests (kept free of Android imports for future iOS modularity).
 - `app/` &mdash; Native Android application (Jetpack Compose Material 3 green UI, Keystore vault, overlay & cursor physics, Accessibility & Foreground services).
 - `download-page/` &mdash; Standalone static APK download page with the latest APK (`slide-x.apk`), logo, cursor preview, and SHA-256 verification hash.
 - `assets_out/` &mdash; Processed Play Store 512&times;512 icon and cursor comparison preview.

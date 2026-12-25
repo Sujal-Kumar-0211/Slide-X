@@ -27,6 +27,7 @@ import com.slidex.core.providers.AgentLlmClient
 import com.slidex.core.providers.HttpRequest
 import com.slidex.core.providers.HttpResponse
 import com.slidex.core.providers.HttpTransport
+import com.slidex.core.providers.ModelCapabilityFilter
 import com.slidex.core.providers.MultiProviderClient
 import com.slidex.core.providers.NetworkPolicyHelper
 import com.slidex.core.providers.ProviderPolicyGuard
@@ -264,6 +265,7 @@ object CoreSelfTest {
                 return queue.removeFirstOrNull() ?: AgentAction.Done()
             }
             override suspend fun testConnection(config: ProviderConfig) = throw UnsupportedOperationException()
+            override suspend fun listModels(config: ProviderConfig): List<String> = emptyList()
         }
         val loop = AgentLoopController(fakeLlm, fakeEnv)
         val geminiCfg = ProviderConfig(ProviderId.GOOGLE_GEMINI, apiKey = "k")
@@ -303,7 +305,43 @@ object CoreSelfTest {
         loop.runCommand("open something and keep tapping spinner", geminiCfg, settings)
         check("loop_stuck_guard", executed.size == 2 && events.any { it is AgentEvent.Failed })
 
-        // 9. Network LAN check
+        // 9. Model capability filter & live listModels() tests (exclude image/video/audio/embed/guard)
+        val rawCatalog = listOf(
+            "gemini-2.5-flash", "gemini-2.5-pro", "imagen-3.0-generate-002",
+            "veo-2.0-generate-001", "text-embedding-004", "whisper-large-v3",
+            "dall-e-3", "gpt-image-1", "sora-2", "tts-1", "omni-moderation-latest",
+            "llama-guard-3-8b", "deepseek/deepseek-r1", "Qwen/Qwen2.5-72B-Instruct",
+            "gpt-4.1-mini", "claude-sonnet-4-5", "flux-schnell", "bge-large-en"
+        )
+        val kept = ModelCapabilityFilter.filterAndSort(rawCatalog)
+        check("filter_keeps_gemini", kept.contains("gemini-2.5-flash") && kept.contains("gemini-2.5-pro"))
+        check("filter_keeps_chat", kept.contains("gpt-4.1-mini") && kept.contains("claude-sonnet-4-5"))
+        check("filter_drops_image", !kept.contains("imagen-3.0-generate-002") && !kept.contains("dall-e-3") && !kept.contains("gpt-image-1") && !kept.contains("flux-schnell"))
+        check("filter_drops_video", !kept.contains("veo-2.0-generate-001") && !kept.contains("sora-2"))
+        check("filter_drops_audio_embed", !kept.contains("whisper-large-v3") && !kept.contains("tts-1") && !kept.contains("text-embedding-004") && !kept.contains("bge-large-en"))
+        check("filter_drops_guard_policy", !kept.contains("omni-moderation-latest") && !kept.contains("llama-guard-3-8b") && !kept.contains("deepseek/deepseek-r1") && !kept.contains("Qwen/Qwen2.5-72B-Instruct"))
+
+        val listMockClient = MultiProviderClient(object : HttpTransport {
+            override suspend fun execute(request: HttpRequest): HttpResponse {
+                val body = when {
+                    request.url.contains("generativelanguage.googleapis.com/v1beta/models") ->
+                        """{"models":[{"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/imagen-3.0","supportedGenerationMethods":["predict"]},{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]}]}"""
+                    request.url.contains("/api/tags") ->
+                        """{"models":[{"name":"llama3.2:3b"},{"name":"qwen2.5:7b"},{"name":"nomic-embed-text:latest"}]}"""
+                    else ->
+                        """{"data":[{"id":"gpt-4.1-mini"},{"id":"gpt-4.1"},{"id":"gpt-image-1"},{"id":"whisper-1"},{"id":"deepseek-r1"}]}"""
+                }
+                return HttpResponse(200, body)
+            }
+        })
+        val gemModels = listMockClient.listModels(ProviderConfig(ProviderId.GOOGLE_GEMINI, apiKey = "k"))
+        check("list_gemini_exact", gemModels == listOf("gemini-2.5-flash"), "got $gemModels")
+        val oaiModels = listMockClient.listModels(ProviderConfig(ProviderId.OPENAI, apiKey = "k"))
+        check("list_openai_exact", oaiModels == listOf("gpt-4.1", "gpt-4.1-mini"), "got $oaiModels")
+        val olModels = listMockClient.listModels(ProviderConfig(ProviderId.OLLAMA_LOCAL, baseUrl = "http://192.168.1.5:11434"))
+        check("list_ollama_exact", olModels == listOf("llama3.2:3b"), "got $olModels")
+
+        // 10. Network LAN check
         check("lan_private_ok", NetworkPolicyHelper.isPrivateOrLocalHost("http://192.168.0.5:11434"))
         check("lan_loopback_ok", NetworkPolicyHelper.isPrivateOrLocalHost("http://127.0.0.1:1234/v1"))
         check("public_not_private", !NetworkPolicyHelper.isPrivateOrLocalHost("http://api.openai.com/v1"))

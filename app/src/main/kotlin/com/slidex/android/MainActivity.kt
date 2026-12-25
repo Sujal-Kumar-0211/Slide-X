@@ -177,7 +177,7 @@ private fun SlideXRootApp(container: com.slidex.android.di.AppContainer) {
                             if (serviceRunning) {
                                 SlideXForegroundService.stop(context)
                             } else {
-                                if (!overlayOk || !a11yOk) {
+                                if (!overlayOk || !a11yOk || !audioOk) {
                                     currentTab = AppTab.SETTINGS
                                 } else {
                                     SlideXForegroundService.start(context)
@@ -185,18 +185,7 @@ private fun SlideXRootApp(container: com.slidex.android.di.AppContainer) {
                             }
                         },
                         onOpenPermissions = { currentTab = AppTab.SETTINGS },
-                        onOpenProviders = { currentTab = AppTab.PROVIDERS },
-                        onRunCursorDemo = {
-                            if (overlayOk) SlideXForegroundService.triggerCursorDemo(context)
-                            else currentTab = AppTab.SETTINGS
-                        },
-                        onRunCommand = { cmd ->
-                            if (!overlayOk || !a11yOk) {
-                                currentTab = AppTab.SETTINGS
-                            } else {
-                                SlideXForegroundService.submitTextCommand(context, cmd)
-                            }
-                        }
+                        onOpenProviders = { currentTab = AppTab.PROVIDERS }
                     )
 
                     AppTab.PROVIDERS -> ProvidersScreen(

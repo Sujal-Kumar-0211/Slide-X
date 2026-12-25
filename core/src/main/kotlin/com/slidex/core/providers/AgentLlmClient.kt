@@ -18,4 +18,10 @@ interface AgentLlmClient {
     ): AgentAction
 
     suspend fun testConnection(config: ProviderConfig): ConnectionTestResult
+
+    /**
+     * Fetches all agent-capable (chat/reasoning/vision) models available for this provider key/URL.
+     * Excludes image generation, video generation, audio/TTS/STT, embedding, rerank, and moderation models.
+     */
+    suspend fun listModels(config: ProviderConfig): List<String>
 }

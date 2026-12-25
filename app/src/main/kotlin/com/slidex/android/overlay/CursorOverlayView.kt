@@ -100,9 +100,28 @@ class CursorOverlayView(context: Context) : View(context), Choreographer.FrameCa
     private val pendingRunnables = mutableListOf<Runnable>()
 
     private var frameScheduled = false
+    private var stayVisibleWhenIdle = false
     private var idleHideTimeNanos = 0L
 
     private val choreographer = Choreographer.getInstance()
+
+    /** Shows the exact black pointer arrow immediately and keeps it visible while Slide-X is ON. */
+    fun showIdleCursor() {
+        stayVisibleWhenIdle = true
+        val w = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val h = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        if (curX == 0f && curY == 0f) {
+            curX = w * 0.72f
+            curY = h * 0.46f
+        }
+        cursorVisible = true
+        cursorAlpha = 1f
+        arrowScale = 1f
+        moving = false
+        clickRingActive = false
+        idleHideTimeNanos = 0L
+        ensureFrameLoop()
+    }
 
     /** Computes exact deterministic glide duration matching the Choreographer curve. */
     fun estimateMoveDurationMs(x: Float, y: Float, speedMultiplier: Float): Long {
@@ -135,7 +154,7 @@ class CursorOverlayView(context: Context) : View(context), Choreographer.FrameCa
         moveStartNanos = System.nanoTime()
         moveDurationNanos = durationMs.coerceIn(60L, 1_200L) * 1_000_000L
         moving = true
-        idleHideTimeNanos = moveStartNanos + moveDurationNanos + 2_200_000_000L
+        idleHideTimeNanos = if (stayVisibleWhenIdle) 0L else moveStartNanos + moveDurationNanos + 2_200_000_000L
         ensureFrameLoop()
     }
 
@@ -149,7 +168,7 @@ class CursorOverlayView(context: Context) : View(context), Choreographer.FrameCa
         arrowScale = 0.88f
         cursorVisible = true
         cursorAlpha = 1f
-        idleHideTimeNanos = clickRingStartNanos + 2_200_000_000L
+        idleHideTimeNanos = if (stayVisibleWhenIdle) 0L else clickRingStartNanos + 2_200_000_000L
         ensureFrameLoop()
     }
 
@@ -202,6 +221,7 @@ class CursorOverlayView(context: Context) : View(context), Choreographer.FrameCa
 
     fun hideAll() {
         cancelPendingDemo()
+        stayVisibleWhenIdle = false
         cursorVisible = false
         cursorAlpha = 0f
         moving = false
@@ -306,7 +326,7 @@ class CursorOverlayView(context: Context) : View(context), Choreographer.FrameCa
             if (p >= 1f) guideActive = false else keepRunning = true
         }
 
-        if (cursorVisible && !moving && !clickRingActive && idleHideTimeNanos > 0L) {
+        if (!stayVisibleWhenIdle && cursorVisible && !moving && !clickRingActive && idleHideTimeNanos > 0L) {
             if (frameTimeNanos > idleHideTimeNanos) {
                 cursorAlpha = (cursorAlpha - 0.06f).coerceAtLeast(0f)
                 if (cursorAlpha <= 0f) cursorVisible = false else keepRunning = true

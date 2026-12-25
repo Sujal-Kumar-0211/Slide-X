@@ -134,7 +134,7 @@ object ProviderPolicyGuard {
         }
 
         if (host.endsWith(".cn") || BLOCKED_HOST_TOKENS.any { host.contains(it) }) {
-            return GuardResult(false, "Blocked endpoint: Chinese AI providers are excluded by policy.")
+            return GuardResult(false, "Blocked endpoint: this provider host is excluded by policy.")
         }
 
         if (!spec.isLocal && spec.allowedDomains.isNotEmpty()) {
@@ -170,7 +170,7 @@ object ProviderPolicyGuard {
         if (m.isEmpty()) return "Model ID cannot be empty."
         for (regex in BLOCKED_MODEL_PATTERNS) {
             if (regex.containsMatchIn(m)) {
-                return "Model '$m' is excluded because Chinese AI models/providers are blocked by policy."
+                return "Model '$m' is excluded by policy."
             }
         }
         return null

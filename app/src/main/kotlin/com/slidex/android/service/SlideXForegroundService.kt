@@ -35,7 +35,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Foreground Service keeping the floating bubble, cursor overlay, and agent loop alive reliably.
+ * Foreground Service keeping the always-on pointer cursor and hands-free English voice loop alive.
+ * NO floating app logo on screen — Stop control lives cleanly in the notification bar and app UI.
  */
 class SlideXForegroundService : Service() {
 
@@ -53,19 +54,15 @@ class SlideXForegroundService : Service() {
         val settings = app.container.settings
         val appsIndex = app.container.appsIndex
 
-        overlay = FloatingOverlayController(
-            context = this,
-            onVoiceTap = { startVoiceCommand() },
-            onTextSubmit = { cmd -> runCommand(cmd) },
-            onStopTap = { cancelActiveCommand() }
-        )
+        overlay = FloatingOverlayController(context = this)
 
         voice = VoiceCommandController(
             context = this,
             onResult = { transcript -> runCommand(transcript) },
             onStateChange = { listening ->
-                overlay.setBubbleState(listening = listening, running = activeJob?.isActive == true)
-                _agentEvent.value = if (listening) AgentEvent.Listening else AgentEvent.Idle
+                if (activeJob?.isActive != true) {
+                    _agentEvent.value = if (listening) AgentEvent.Listening else AgentEvent.Idle
+                }
             }
         )
 
@@ -95,13 +92,8 @@ class SlideXForegroundService : Service() {
 
                 override fun emitEvent(event: AgentEvent) {
                     _agentEvent.value = event
-                    when (event) {
-                        is AgentEvent.Running -> overlay.setBubbleState(listening = false, running = true)
-                        is AgentEvent.Blocked -> overlay.flashBlocked(event.reason)
-                        is AgentEvent.Idle, is AgentEvent.Ignored, is AgentEvent.Failed -> {
-                            overlay.setBubbleState(listening = false, running = false)
-                        }
-                        else -> Unit
+                    if (event is AgentEvent.Blocked) {
+                        overlay.flashBlocked(event.reason)
                     }
                 }
             }
@@ -109,27 +101,28 @@ class SlideXForegroundService : Service() {
 
         createNotificationChannel()
         startForegroundSafely()
-        overlay.attachOverlays()
+        overlay.attachAndShowCursor()
         settings.setServiceRunning(true)
         instance = this
+
+        // Automatically start listening as soon as Slide-X is turned ON
+        voice.startContinuous(settings.safetySettings.value.voiceLocale)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                cancelActiveCommand()
-                stopSelf()
-            }
-            ACTION_DEMO_CURSOR -> {
-                val app = application as SlideXApp
-                overlay.attachOverlays()
-                overlay.runCursorDemo(app.container.settings.safetySettings.value.cursorSpeedMultiplier)
+                stopAllAndExit()
             }
             ACTION_RUN_TEXT -> {
                 val cmd = intent.getStringExtra(EXTRA_COMMAND).orEmpty()
                 if (cmd.isNotBlank()) runCommand(cmd)
             }
-            else -> overlay.attachOverlays()
+            else -> {
+                val app = application as SlideXApp
+                overlay.attachAndShowCursor()
+                voice.startContinuous(app.container.settings.safetySettings.value.voiceLocale)
+            }
         }
         return START_STICKY
     }
@@ -137,7 +130,7 @@ class SlideXForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        cancelActiveCommand()
+        stopActiveWork()
         voice.stop()
         overlay.detachAll()
         (application as SlideXApp).container.settings.setServiceRunning(false)
@@ -146,36 +139,48 @@ class SlideXForegroundService : Service() {
         super.onDestroy()
     }
 
-    fun startVoiceCommand() {
-        val app = application as SlideXApp
-        val locale = app.container.settings.safetySettings.value.voiceLocale
-        voice.startListening(locale)
-    }
+    private fun runCommand(rawCommand: String) {
+        val lowerCmd = rawCommand.trim().lowercase()
+        if (lowerCmd in setOf("stop", "stop listening", "shut down", "exit")) {
+            stopAllAndExit()
+            return
+        }
+        if (lowerCmd in setOf("cancel", "halt", "abort", "never mind")) {
+            stopActiveWork()
+            overlay.showIdleCursor()
+            voice.resumeIfAlive()
+            return
+        }
 
-    fun runCommand(rawCommand: String) {
-        cancelActiveCommand()
+        stopActiveWork()
+        voice.pauseForAction()
+
         val app = application as SlideXApp
         val config = app.container.settings.getActiveProviderConfig()
         val safety = app.container.settings.safetySettings.value
-        val lowerCmd = rawCommand.trim().lowercase()
-        val isStopCmd = lowerCmd in setOf("stop", "cancel", "halt", "abort", "never mind")
-        if (isStopCmd) return
+
         activeJob = scope.launch {
             loopController.runCommand(rawCommand, config, safety)
-            // Skydive Live continuous voice re-arm when enabled and job wasn't cancelled
-            if (isActive && app.container.settings.safetySettings.value.continuousVoiceEnabled) {
-                voice.startListening(app.container.settings.safetySettings.value.voiceLocale)
+            if (isActive) {
+                // Keep exact cursor ready on screen and automatically listen for next English command
+                overlay.showIdleCursor()
+                voice.resumeIfAlive()
             }
         }
     }
 
-    fun cancelActiveCommand() {
+    private fun stopActiveWork() {
         activeJob?.cancel()
         activeJob = null
-        voice.stop()
         overlay.dismissPendingConfirmation()
-        overlay.setBubbleState(listening = false, running = false)
         _agentEvent.value = AgentEvent.Idle
+    }
+
+    private fun stopAllAndExit() {
+        voice.stop()
+        stopActiveWork()
+        overlay.detachAll()
+        stopSelf()
     }
 
     private fun startForegroundSafely() {
@@ -207,7 +212,7 @@ class SlideXForegroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_logo_squircle)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("Floating agent ready (English commands only, payments blocked)")
+            .setContentText("Cursor active — listening for English commands")
             .setContentIntent(openIntent)
             .setOngoing(true)
             .addAction(0, "Stop", stopIntent)
@@ -232,7 +237,6 @@ class SlideXForegroundService : Service() {
         const val NOTIFICATION_ID = 4102
         const val ACTION_START = "com.slidex.android.action.START"
         const val ACTION_STOP = "com.slidex.android.action.STOP"
-        const val ACTION_DEMO_CURSOR = "com.slidex.android.action.DEMO_CURSOR"
         const val ACTION_RUN_TEXT = "com.slidex.android.action.RUN_TEXT"
         const val EXTRA_COMMAND = "extra_command"
 
@@ -251,19 +255,6 @@ class SlideXForegroundService : Service() {
         fun stop(context: Context) {
             val intent = Intent(context, SlideXForegroundService::class.java).apply { action = ACTION_STOP }
             context.startService(intent)
-        }
-
-        fun triggerCursorDemo(context: Context) {
-            val intent = Intent(context, SlideXForegroundService::class.java).apply { action = ACTION_DEMO_CURSOR }
-            context.startForegroundService(intent)
-        }
-
-        fun submitTextCommand(context: Context, command: String) {
-            val intent = Intent(context, SlideXForegroundService::class.java).apply {
-                action = ACTION_RUN_TEXT
-                putExtra(EXTRA_COMMAND, command)
-            }
-            context.startForegroundService(intent)
         }
     }
 }

@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.slidex.android.ui.screens
 
 import androidx.compose.animation.animateColorAsState
@@ -29,17 +27,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,11 +67,8 @@ fun DashboardScreen(
     onModeChange: (AgentMode) -> Unit,
     onToggleService: () -> Unit,
     onOpenPermissions: () -> Unit,
-    onOpenProviders: () -> Unit,
-    onRunCursorDemo: () -> Unit,
-    onRunCommand: (String) -> Unit
+    onOpenProviders: () -> Unit
 ) {
-    var quickCmd by remember { mutableStateOf("") }
     val scroll = rememberScrollState()
     val startBtnInteraction = rememberPressSource()
     val mainBtnColor by animateColorAsState(
@@ -91,7 +83,7 @@ fun DashboardScreen(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Hero Brand Header Card with GPU Ambient Emerald Aurora
+        // Clean Hero Header Card with GPU Ambient Emerald Aurora
         Card(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -113,8 +105,9 @@ fun DashboardScreen(
                     Image(
                         painter = painterResource(R.drawable.ic_logo_squircle),
                         contentDescription = BrandingConfig.APP_NAME,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(64.dp)
+                            .size(68.dp)
                             .clip(RoundedCornerShape(16.dp))
                     )
                     Spacer(Modifier.width(14.dp))
@@ -125,7 +118,7 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "English-only • Zero-chat • Payments blocked",
+                            text = "English voice control • Payments blocked",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -143,13 +136,13 @@ fun DashboardScreen(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = when (agentEvent) {
-                                    is AgentEvent.Listening -> "Listening (English)..."
-                                    is AgentEvent.Running -> if (agentEvent.fastPath) "Executing fast-path..." else "Running step ${agentEvent.step}..."
+                                    is AgentEvent.Listening -> "Cursor active • Listening..."
+                                    is AgentEvent.Running -> if (agentEvent.fastPath) "Moving cursor..." else "Running step ${agentEvent.step}..."
                                     is AgentEvent.Blocked -> "Blocked: ${agentEvent.reason}"
-                                    is AgentEvent.Ignored -> "Ignored (${agentEvent.reason})"
-                                    is AgentEvent.Failed -> "Error: ${agentEvent.error.take(40)}"
-                                    is AgentEvent.ConfirmNeeded -> "Awaiting safety approval"
-                                    AgentEvent.Idle -> if (serviceRunning) "Overlay active & ready" else "Agent stopped"
+                                    is AgentEvent.Ignored -> "Ignored (English only)"
+                                    is AgentEvent.Failed -> "Error: ${agentEvent.error.take(44)}"
+                                    is AgentEvent.ConfirmNeeded -> "Awaiting approval"
+                                    AgentEvent.Idle -> if (serviceRunning) "Cursor active & ready" else "Stopped"
                                 },
                                 fontSize = 12.sp,
                                 color = when (agentEvent) {
@@ -164,7 +157,7 @@ fun DashboardScreen(
             }
         }
 
-        // Skydive Dual-Mode Selector ("Do It" autonomous vs "Guide Me" visual annotations)
+        // Dual-Mode Selector ("Do It For Me" autonomous vs "Guide Me" visual annotations)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -199,24 +192,36 @@ fun DashboardScreen(
             }
         }
 
-        // Main Start/Stop Button with spring press bounce
-        Button(
-            onClick = onToggleService,
-            interactionSource = startBtnInteraction,
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = mainBtnColor,
-                contentColor = if (serviceRunning) Color.White else Color(0xFF042111)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .springPressScale(startBtnInteraction)
-        ) {
+        // Primary Start / Stop Button
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(
+                onClick = onToggleService,
+                interactionSource = startBtnInteraction,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = mainBtnColor,
+                    contentColor = if (serviceRunning) Color.White else Color(0xFF042111)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .springPressScale(startBtnInteraction)
+            ) {
+                Text(
+                    text = if (serviceRunning) "Stop Slide-X" else "Start Slide-X",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
             Text(
-                text = if (serviceRunning) "Stop Floating Agent" else "Start Floating Agent",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
+                text = if (serviceRunning) {
+                    "Cursor is active on screen. Pull down the notification bar to Stop."
+                } else {
+                    "Shows the pointer cursor on screen and listens automatically. Stop anytime from the notification bar."
+                },
+                fontSize = 11.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
 
@@ -236,10 +241,10 @@ fun DashboardScreen(
                 ) {
                     Text("Active Provider", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
-                        text = if (providerReady) "Non-Chinese • Ready" else "Key / URL Needed",
+                        text = if (providerReady) "Ready" else "Setup Needed",
                         color = if (providerReady) BrandEmerald else SafetyAmber,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(activeProvider.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -253,12 +258,12 @@ fun DashboardScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Configure Provider / BYOK Key")
+                    Text("Change Provider or Model")
                 }
             }
         }
 
-        // Readiness Checklist Card
+        // Clean Single-Line Readiness Checklist Card
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -266,84 +271,26 @@ fun DashboardScreen(
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("System Readiness", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                ReadinessRow("Floating Overlay (SYSTEM_ALERT_WINDOW)", overlayGranted)
-                ReadinessRow("Accessibility Screen Control", accessibilityGranted)
-                ReadinessRow("English Voice Microphone", audioGranted)
-                ReadinessRow("AI Provider / Local Endpoint", providerReady)
-                Spacer(Modifier.height(2.dp))
-                OutlinedButton(
-                    onClick = onOpenPermissions,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Open Permissions Setup")
-                }
-            }
-        }
-
-        // Exact Cursor Preview & Quick Command Card
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Cursor & Command Test", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF1A221D)),
-                        contentAlignment = Alignment.Center
+                ReadinessRow("Overlay Permission", overlayGranted)
+                ReadinessRow("Accessibility Service", accessibilityGranted)
+                ReadinessRow("Microphone Access", audioGranted)
+                ReadinessRow("AI Provider Configured", providerReady)
+                if (!overlayGranted || !accessibilityGranted || !audioGranted) {
+                    Spacer(Modifier.height(2.dp))
+                    OutlinedButton(
+                        onClick = onOpenPermissions,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.cursor_arrow),
-                            contentDescription = "Exact Pointer Cursor",
-                            modifier = Modifier.size(34.dp)
-                        )
+                        Text("Open Permissions Setup")
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Exact Reference Cursor", fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text(
-                            "Idle arrow only • Ring on tap & per-letter typing",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    OutlinedButton(onClick = onRunCursorDemo, shape = RoundedCornerShape(12.dp)) {
-                        Text("Demo")
-                    }
-                }
-                OutlinedTextField(
-                    value = quickCmd,
-                    onValueChange = { quickCmd = it },
-                    placeholder = { Text("e.g. scroll down / open Chrome") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
-                    onClick = {
-                        val c = quickCmd.trim()
-                        if (c.isNotEmpty()) {
-                            onRunCommand(c)
-                            quickCmd = ""
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandEmerald, contentColor = Color(0xFF042111))
-                ) {
-                    Text("Run English Command", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -359,7 +306,7 @@ private fun ReadinessRow(label: String, granted: Boolean) {
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (granted) BrandGreen.copy(alpha = 0.16f) else SafetyAmber.copy(alpha = 0.16f))
-                .padding(horizontal = 8.dp, vertical = 3.dp)
+                .padding(horizontal = 9.dp, vertical = 3.dp)
         ) {
             Text(
                 text = if (granted) "READY" else "SETUP",

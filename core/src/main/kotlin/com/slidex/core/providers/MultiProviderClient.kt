@@ -72,6 +72,100 @@ class MultiProviderClient(
         }
     }
 
+    override suspend fun listModels(config: ProviderConfig): List<String> {
+        val spec = ProviderRegistry.get(config.providerId)
+        val rawBase = config.baseUrl.ifBlank { spec.defaultBaseUrl }.trim().trimEnd('/')
+
+        // Providers without a standard runtime /models listing return their curated fallback catalog
+        if (spec.apiStyle == ApiStyle.AWS_BEDROCK_CONVERSE ||
+            spec.apiStyle == ApiStyle.AZURE_FOUNDRY ||
+            spec.apiStyle == ApiStyle.REPLICATE ||
+            spec.id == ProviderId.PERPLEXITY
+        ) {
+            return ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+        }
+
+        if (!spec.isLocal && config.apiKey.isBlank()) {
+            return ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+        }
+
+        val url = when (spec.apiStyle) {
+            ApiStyle.GEMINI -> "$rawBase/models?pageSize=200"
+            ApiStyle.ANTHROPIC -> "$rawBase/models?limit=100"
+            ApiStyle.COHERE_V2 -> "$rawBase/models?page_size=100"
+            ApiStyle.OLLAMA_NATIVE -> "$rawBase/api/tags"
+            else -> "$rawBase/models"
+        }
+
+        val guard = ProviderPolicyGuard.validate(spec, config, url, spec.defaultModel)
+        if (!guard.allowed) {
+            return ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+        }
+
+        val headers = linkedMapOf<String, String>()
+        when (spec.authMode) {
+            AuthMode.BEARER -> headers["Authorization"] = "Bearer ${config.apiKey.trim()}"
+            AuthMode.OPTIONAL_BEARER -> if (config.apiKey.isNotBlank()) {
+                headers["Authorization"] = "Bearer ${config.apiKey.trim()}"
+            }
+            AuthMode.GEMINI_KEY -> headers["x-goog-api-key"] = config.apiKey.trim()
+            AuthMode.ANTHROPIC_KEY -> {
+                headers["x-api-key"] = config.apiKey.trim()
+                headers["anthropic-version"] = "2023-06-01"
+            }
+            AuthMode.AZURE_API_KEY -> headers["api-key"] = config.apiKey.trim()
+        }
+
+        return try {
+            val resp = transport.executeWithRetry(
+                HttpRequest(method = "GET", url = url, headers = headers, timeoutMs = 10_000),
+                maxRetries = 1
+            )
+            if (!resp.isSuccessful) {
+                return ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+            }
+            val parsed = parseModelList(spec.apiStyle, resp.body)
+            val filtered = ModelCapabilityFilter.filterAndSort(parsed)
+            if (filtered.isNotEmpty()) filtered else ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+        } catch (_: Exception) {
+            ModelCapabilityFilter.filterAndSort(spec.suggestedModels)
+        }
+    }
+
+    private fun parseModelList(style: ApiStyle, responseBody: String): List<String> {
+        val root = MiniJson.parseObject(responseBody)
+        return when (style) {
+            ApiStyle.GEMINI -> {
+                root.arr("models").orEmpty().mapNotNull { entry ->
+                    val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                    val methods = obj.arr("supportedGenerationMethods")?.mapNotNull { it?.toString() }.orEmpty()
+                    if (methods.isNotEmpty() && !methods.contains("generateContent")) return@mapNotNull null
+                    obj.str("name")?.removePrefix("models/")
+                }
+            }
+            ApiStyle.COHERE_V2 -> {
+                root.arr("models").orEmpty().mapNotNull { entry ->
+                    val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                    val endpoints = obj.arr("endpoints")?.mapNotNull { it?.toString() }.orEmpty()
+                    if (endpoints.isNotEmpty() && !endpoints.contains("chat")) return@mapNotNull null
+                    obj.str("name") ?: obj.str("id")
+                }
+            }
+            ApiStyle.OLLAMA_NATIVE -> {
+                root.arr("models").orEmpty().mapNotNull { entry ->
+                    val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                    obj.str("name") ?: obj.str("model")
+                }
+            }
+            else -> {
+                root.arr("data").orEmpty().mapNotNull { entry ->
+                    val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                    obj.str("id") ?: obj.str("name")
+                }
+            }
+        }
+    }
+
     internal fun resolveEndpointUrl(spec: ProviderSpec, config: ProviderConfig, model: String): String {
         val rawBase = config.baseUrl.ifBlank { spec.defaultBaseUrl }.trim().trimEnd('/')
         return when (spec.apiStyle) {

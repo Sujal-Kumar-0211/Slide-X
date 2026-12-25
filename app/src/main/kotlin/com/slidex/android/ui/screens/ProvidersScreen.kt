@@ -5,7 +5,6 @@ package com.slidex.android.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,12 +68,52 @@ fun ProvidersScreen(
     var model by remember(selectedId) { mutableStateOf(initialCfg.model) }
     var region by remember(selectedId) { mutableStateOf(initialCfg.region) }
     var azureApiVer by remember(selectedId) { mutableStateOf(initialCfg.azureApiVersion) }
+
+    var availableModels by remember(selectedId) { mutableStateOf(selectedSpec.suggestedModels) }
+    var modelQuery by remember(selectedId) { mutableStateOf("") }
+    var fetchingModels by remember(selectedId) { mutableStateOf(false) }
+
     var statusMsg by remember(selectedId) { mutableStateOf("") }
     var statusOk by remember(selectedId) { mutableStateOf(true) }
     var testing by remember { mutableStateOf(false) }
+    var savedTick by remember { mutableStateOf(0) }
 
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
+
+    val fetchModelsAction = {
+        val cfg = ProviderConfig(
+            providerId = selectedId,
+            apiKey = apiKey,
+            baseUrl = baseUrl,
+            model = model,
+            region = region,
+            azureApiVersion = azureApiVer
+        )
+        fetchingModels = true
+        scope.launch {
+            val fetched = llmClient.listModels(cfg)
+            availableModels = fetched
+            fetchingModels = false
+            statusOk = true
+            statusMsg = "Loaded ${fetched.size} compatible models."
+        }
+    }
+
+    // Automatically fetch full compatible model catalog when opening a configured provider
+    LaunchedEffect(selectedId) {
+        if (selectedSpec.isLocal || initialCfg.apiKey.isNotBlank()) {
+            fetchingModels = true
+            val fetched = llmClient.listModels(initialCfg)
+            availableModels = fetched
+            fetchingModels = false
+        }
+    }
+
+    val filteredModels = remember(availableModels, modelQuery) {
+        val q = modelQuery.trim().lowercase()
+        if (q.isEmpty()) availableModels else availableModels.filter { it.lowercase().contains(q) }
+    }
 
     Column(
         modifier = Modifier
@@ -81,9 +122,9 @@ fun ProvidersScreen(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("AI Providers (BYOK & Local)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("AI Providers", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "16 Cloud + Local Ollama / OpenAI-compat. Strictly NO Chinese AI providers or models allowed.",
+            "Connect your own API key or local server. Image, video, audio, and embedding models are filtered out automatically.",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -102,7 +143,8 @@ fun ProvidersScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(selectedSpec.displayName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(selectedSpec.displayName, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -140,37 +182,6 @@ fun ProvidersScreen(
                     )
                 }
 
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text(if (selectedId == ProviderId.AZURE_FOUNDRY) "Deployment Name" else "Model ID (Non-Chinese)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Quick non-Chinese suggested model chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    selectedSpec.suggestedModels.forEach { suggestion ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (model == suggestion) BrandGreen.copy(alpha = 0.25f)
-                                    else MaterialTheme.colorScheme.surfaceVariant
-                                )
-                                .clickable { model = suggestion }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text(suggestion, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-
                 if (selectedId == ProviderId.AWS_BEDROCK) {
                     OutlinedTextField(
                         value = region,
@@ -188,6 +199,92 @@ fun ProvidersScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = { Text(if (selectedId == ProviderId.AZURE_FOUNDRY) "Deployment Name" else "Selected Model") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Live Model Catalog Picker (all compatible models, searchable!)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (fetchingModels) "Loading models..." else "Available Models (${availableModels.size})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrandEmerald
+                    )
+                    Text(
+                        text = if (fetchingModels) "Please wait" else "Fetch Models",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandGreen,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = !fetchingModels) { fetchModelsAction() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+
+                if (availableModels.size > 5) {
+                    OutlinedTextField(
+                        value = modelQuery,
+                        onValueChange = { modelQuery = it },
+                        placeholder = { Text("Search models...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 185.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                        .verticalScroll(rememberScrollState())
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    filteredModels.forEach { candidate ->
+                        val active = candidate == model
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (active) BrandGreen.copy(alpha = 0.22f) else Color.Transparent)
+                                .clickable { model = candidate }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = candidate,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (active) {
+                                Text("SELECTED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = BrandEmerald)
+                            }
+                        }
+                    }
+                    if (filteredModels.isEmpty()) {
+                        Text(
+                            text = "No matching compatible models.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
                 }
 
                 if (statusMsg.isNotEmpty()) {
@@ -219,6 +316,7 @@ fun ProvidersScreen(
                                 statusOk = res.ok
                                 statusMsg = res.message
                                 testing = false
+                                savedTick++
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -241,6 +339,7 @@ fun ProvidersScreen(
                             settings.setActiveProvider(selectedId)
                             statusOk = true
                             statusMsg = "Saved & set as active provider."
+                            savedTick++
                             onActiveChanged()
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -256,9 +355,12 @@ fun ProvidersScreen(
         Spacer(Modifier.height(2.dp))
         Text("Cloud Providers (16)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         ProviderRegistry.all.filter { !it.isLocal }.forEach { spec ->
+            val savedModel = remember(spec.id, savedTick, activeProviderId) {
+                settings.getProviderConfig(spec.id).model
+            }
             ProviderRow(
                 name = spec.displayName,
-                subtitle = "${spec.defaultModel} • ${if (spec.supportsVision) "Vision+Tree" else "Tree only"}",
+                subtitle = "$savedModel • ${if (spec.supportsVision) "Vision+Tree" else "Tree only"}",
                 isActive = spec.id == activeProviderId,
                 isSelected = spec.id == selectedId,
                 isConfigured = settings.hasKeyOrLocalConfigured(spec.id),
@@ -269,9 +371,12 @@ fun ProvidersScreen(
         Spacer(Modifier.height(4.dp))
         Text("Local / Self-Hosted Providers", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         ProviderRegistry.all.filter { it.isLocal }.forEach { spec ->
+            val savedCfg = remember(spec.id, savedTick, activeProviderId) {
+                settings.getProviderConfig(spec.id)
+            }
             ProviderRow(
                 name = spec.displayName,
-                subtitle = spec.defaultBaseUrl,
+                subtitle = "${savedCfg.model} • ${savedCfg.baseUrl}",
                 isActive = spec.id == activeProviderId,
                 isSelected = spec.id == selectedId,
                 isConfigured = settings.hasKeyOrLocalConfigured(spec.id),

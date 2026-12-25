@@ -73,9 +73,9 @@ fun SafetyScreen(
                 .border(1.dp, BrandGreen.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("English-Only & Non-Chinese Policy", fontWeight = FontWeight.Bold, color = BrandEmerald, fontSize = 14.sp)
+                Text("English-Only Voice & Command Gate", fontWeight = FontWeight.Bold, color = BrandEmerald, fontSize = 14.sp)
                 Text(
-                    "• Non-English voice or text commands are silently ignored before hitting the screen or AI model.\n• Chinese AI providers, endpoints, and model families are blocked locally across all cloud hubs and local servers.\n• OpenRouter requests automatically include provider.ignore rules.",
+                    "• Non-English voice commands are silently ignored before hitting the screen or AI model.\n• Only compatible chat, reasoning, and vision models are loaded for screen control.\n• API keys are stored encrypted inside Android Keystore (AES-256-GCM).",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

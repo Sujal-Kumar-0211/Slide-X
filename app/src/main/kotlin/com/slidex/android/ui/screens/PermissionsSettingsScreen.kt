@@ -111,7 +111,7 @@ fun PermissionsSettingsScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Required Permissions", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                PermissionRow("Display Over Other Apps", "Floating bubble & exact cursor overlay", overlayGranted, onRequestOverlay)
+                PermissionRow("Display Over Other Apps", "Shows the active pointer cursor on screen", overlayGranted, onRequestOverlay)
                 PermissionRow(
                     "Accessibility Service",
                     "Read UI tree & execute clicks/typing",
@@ -119,8 +119,8 @@ fun PermissionsSettingsScreen(
                 ) {
                     if (disclosureAccepted) onAcceptDisclosureAndOpenA11y() else showDisclosure = true
                 }
-                PermissionRow("Microphone", "English voice commands", audioGranted, onRequestAudio)
-                PermissionRow("Notifications", "Persistent foreground service control", notifGranted, onRequestNotif)
+                PermissionRow("Microphone", "Hands-free English voice control", audioGranted, onRequestAudio)
+                PermissionRow("Notifications", "Stop control inside notification bar", notifGranted, onRequestNotif)
                 PermissionRow("Ignore Battery Optimization", "Prevents OS killing agent in background", batteryIgnored, onRequestBattery)
             }
         }
@@ -155,9 +155,6 @@ fun PermissionsSettingsScreen(
                 }
                 SettingSwitch("Vision screenshot fallback (API 30+)", safety.visionFallbackEnabled) { v ->
                     onUpdateSafety { it.copy(visionFallbackEnabled = v) }
-                }
-                SettingSwitch("Live continuous voice (hands-free redirect)", safety.continuousVoiceEnabled) { v ->
-                    onUpdateSafety { it.copy(continuousVoiceEnabled = v) }
                 }
 
                 Spacer(Modifier.height(4.dp))

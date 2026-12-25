@@ -3,5 +3,5 @@
     <string name="accessibility_service_label">Slide-X Screen Agent</string>
     <string name="accessibility_service_description">Reads on-screen UI elements and executes user-requested English commands (clicks, scrolling, typing, and visual guidance). Payments, UPI, banking, and checkout flows are strictly blocked.</string>
     <string name="notif_channel_name">Slide-X Agent Service</string>
-    <string name="notif_channel_desc">Keeps the floating overlay and screen-control engine responsive.</string>
+    <string name="notif_channel_desc">Keeps the active pointer cursor and voice listener responsive.</string>
 </resources>
