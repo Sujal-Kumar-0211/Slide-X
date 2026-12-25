@@ -22,8 +22,8 @@ The app is free and BYOK-based: you connect your own cloud API key or your own l
 
 ## How to Get the App
 
-- **Download only:** Slide-X works exclusively after downloading and installing the Android APK (`Slide-X-v0.1.0-alpha.apk`, 7.3 MB).
-- Open the included **APK Download Page** (`download-page/index.html`) or download `download-page/slide-x.apk` directly from this repository.
+- **Download only:** Slide-X works exclusively after downloading and installing the Android APK (`Slide-X-1.0.apk`).
+- Download the latest APK directly from the **[Releases](https://github.com/Sujal-Kumar-0211/Slide-X/releases/latest)** section of this repository, or open the included **APK Download Page** (`download-page/index.html`).
 - On your Android phone (Android 8.0+), open the downloaded APK file, allow installation from that source if prompted, then grant **Overlay** and **Accessibility** permissions inside the app.
 
 > This repository provides a simple standalone APK download page under `download-page/` &mdash; there is no browser-based version of Slide-X.
@@ -68,6 +68,6 @@ Slide-X enforces a local allowlist and model/host blocklist across every cloud h
 
 ## Current Status
 
-- Version: `0.1.0-alpha` (placeholder branding &mdash; `Slide-X` / `com.slidex.agent`)
+- Version: `1.0` (placeholder branding &mdash; `Slide-X` / `com.slidex.agent`)
 - Verified on-host: 133 core, mock-HTTP (all 18 providers), and agent-loop self-tests passing; debug APK verified (`7.3 MB`).
 - Note: Device-specific testing (such as third-party app typing behavior, live provider latency, voice recognition packs, and OEM battery policies) should be verified on your Android device after installing the APK.
