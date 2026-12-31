@@ -124,6 +124,10 @@ object ProviderPolicyGuard {
         } catch (_: Exception) {
             return GuardResult(false, "Invalid provider endpoint URL.")
         }
+        val scheme = parsedUri.scheme?.lowercase().orEmpty()
+        if (scheme != "https" && scheme != "http") {
+            return GuardResult(false, "Invalid URL scheme. Use https:// (or http:// for private LAN only).")
+        }
         if (!parsedUri.userInfo.isNullOrBlank()) {
             return GuardResult(false, "URL credentials/userInfo are not allowed.")
         }

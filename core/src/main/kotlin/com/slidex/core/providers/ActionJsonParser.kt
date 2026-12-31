@@ -6,7 +6,6 @@ import com.slidex.core.json.intOrNull
 import com.slidex.core.json.str
 import com.slidex.core.model.AgentAction
 import com.slidex.core.model.GlobalActionType
-import com.slidex.core.model.GuideShape
 import com.slidex.core.model.ScreenSnapshot
 
 /**
@@ -72,26 +71,6 @@ object ActionJsonParser {
                 "notifications" -> AgentAction.Global(GlobalActionType.NOTIFICATIONS)
                 "quick_settings" -> AgentAction.Global(GlobalActionType.QUICK_SETTINGS)
                 else -> AgentAction.Ignore("unknown_global")
-            }
-            "guide" -> {
-                val shape = when (obj.str("shape")?.lowercase()) {
-                    "circle" -> GuideShape.CIRCLE
-                    "arrow" -> GuideShape.ARROW
-                    "rect", "box", "rectangle" -> GuideShape.RECT
-                    else -> GuideShape.POINT
-                }
-                val x = clampX(obj.intOrNull("x"))
-                val y = clampY(obj.intOrNull("y"))
-                AgentAction.Guide(
-                    shape = shape,
-                    x = x,
-                    y = y,
-                    toX = obj.intOrNull("x2")?.coerceIn(0, maxW) ?: x,
-                    toY = obj.intOrNull("y2")?.coerceIn(0, maxH) ?: y,
-                    radiusPx = (obj.intOrNull("r") ?: 64).coerceIn(24, 220),
-                    widthPx = (obj.intOrNull("w") ?: 180).coerceIn(40, maxW),
-                    heightPx = (obj.intOrNull("h") ?: 72).coerceIn(32, maxH)
-                )
             }
             "wait" -> AgentAction.Wait((obj.intOrNull("ms")?.toLong() ?: 350L).coerceIn(100L, 2500L))
             "done" -> AgentAction.Done(obj.str("summary").orEmpty())

@@ -19,6 +19,10 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+
         resValue("string", "app_name", slideXAppName)
         vectorDrawables {
             useSupportLibrary = true
@@ -56,7 +60,14 @@ android {
         kotlinCompilerExtensionVersion = "1.5.10"
     }
 
+    androidResources {
+        noCompress += "zip"
+    }
+
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -65,6 +76,9 @@ android {
 
 dependencies {
     implementation(project(":core"))
+
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.alphacephei:vosk-android:0.3.75")
 
     implementation("androidx.core:core-ktx:1.8.0")
     implementation("androidx.activity:activity-compose:1.5.1")

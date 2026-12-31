@@ -1,5 +1,6 @@
 package com.slidex.core.providers
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.net.URI
 import kotlin.random.Random
@@ -9,6 +10,7 @@ data class HttpRequest(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
+    val bodyBytes: ByteArray? = null,
     val timeoutMs: Int = 15_000
 )
 
@@ -27,8 +29,9 @@ interface HttpTransport {
 object NetworkPolicyHelper {
     fun isPrivateOrLocalHost(url: String): Boolean {
         return try {
-            val host = URI(url).host?.lowercase() ?: return false
-            if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host.endsWith(".local")) {
+            val rawHost = URI(url).host?.lowercase() ?: return false
+            val host = rawHost.removePrefix("[").removeSuffix("]")
+            if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "0:0:0:0:0:0:0:1" || host.endsWith(".local")) {
                 return true
             }
             val parts = host.split(".")
@@ -64,25 +67,37 @@ suspend fun HttpTransport.executeWithRetry(
     maxRetries: Int
 ): HttpResponse {
     NetworkPolicyHelper.requireSecurePublicTransport(request.url)
+    val cappedRetries = maxRetries.coerceIn(0, 3)
     var attempt = 0
     var lastError: Exception? = null
-    while (attempt <= maxRetries.coerceIn(0, 3)) {
+    while (attempt <= cappedRetries) {
         try {
             val resp = execute(request)
-            if (resp.code in listOf(429, 500, 502, 503, 504) && attempt < maxRetries) {
-                val backoffMs = (250L shl attempt) + Random.nextLong(50L, 180L)
+            if (resp.code in listOf(429, 500, 502, 503, 504) && attempt < cappedRetries) {
+                val retryAfterMs = parseRetryAfterMs(resp.headers)
+                val baseBackoffMs = (500L shl attempt) + Random.nextLong(80L, 260L)
+                val backoffMs = maxOf(retryAfterMs, baseBackoffMs).coerceAtMost(3_200L)
                 delay(backoffMs)
                 attempt++
                 continue
             }
             return resp
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             lastError = e
-            if (attempt >= maxRetries) throw e
-            val backoffMs = (250L shl attempt) + Random.nextLong(50L, 180L)
+            if (attempt >= cappedRetries) throw e
+            val backoffMs = ((500L shl attempt) + Random.nextLong(80L, 260L)).coerceAtMost(3_200L)
             delay(backoffMs)
             attempt++
         }
     }
     throw lastError ?: RuntimeException("Network request failed")
+}
+
+private fun parseRetryAfterMs(headers: Map<String, String>): Long {
+    val raw = headers.entries.firstOrNull { it.key.equals("retry-after", ignoreCase = true) }?.value?.trim()
+        ?: return 0L
+    val seconds = raw.toLongOrNull() ?: return 0L
+    return (seconds.coerceIn(0L, 3L)) * 1_000L
 }

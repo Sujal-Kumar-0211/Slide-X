@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accessibility_service_label">Slide-X Screen Agent</string>
-    <string name="accessibility_service_description">Reads on-screen UI elements and executes user-requested English commands (clicks, scrolling, typing, and visual guidance). Payments, UPI, banking, and checkout flows are strictly blocked.</string>
+    <string name="accessibility_service_description">Reads on-screen UI elements and executes user-requested English, Hindi, and Hinglish commands (clicks, scrolling, and typing). Payments, banking, and password vaults are blocked, and sensitive fields are redacted before leaving your device.</string>
     <string name="notif_channel_name">Slide-X Agent Service</string>
-    <string name="notif_channel_desc">Keeps the active pointer cursor and voice listener responsive.</string>
+    <string name="notif_channel_desc">Keeps the active pointer cursor responsive.</string>
 </resources>

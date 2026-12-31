@@ -3,6 +3,7 @@ package com.slidex.android.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,29 +11,35 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.slidex.android.ui.theme.BrandEmerald
-import com.slidex.android.ui.theme.BrandGreen
-import com.slidex.android.ui.theme.SafetyRed
+import com.slidex.android.ui.theme.ShieldCheckIcon
 import com.slidex.core.model.SafetySettings
 
 @Composable
 fun SafetyScreen(
     safety: SafetySettings,
+    serviceRunning: Boolean = false,
     onUpdate: ((SafetySettings) -> SafetySettings) -> Unit
 ) {
     val scroll = rememberScrollState()
@@ -41,77 +48,119 @@ fun SafetyScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Two-Tier Safety Shield", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-
-        // Non-bypassable Tier 0 Payments Block
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, SafetyRed.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Tier 0 — Payments Permanently Blocked", fontWeight = FontWeight.Bold, color = SafetyRed, fontSize = 15.sp)
+        // Clean header (NO Premium badge, NO red Tier-0 card)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            ShieldCheckIcon(tint = MaterialTheme.colorScheme.primary, sizeDp = 34.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "UPI, Google Pay, PhonePe, Paytm, BHIM, PayPal, banking apps, crypto wallets, CVV, OTP, UPI PIN, and checkout buttons can never be clicked or automated. This lock cannot be disabled.",
-                    fontSize = 12.sp,
+                    text = "Safety & Privacy",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "Choose what Slide-X runs automatically or asks before doing.",
+                    fontSize = 12.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // Strict Policy Cards
+        if (serviceRunning) {
+            ServiceRunningLockBanner("Slide-X is running. Stop Slide-X on Home to change safety settings.")
+        }
+
+        // Privacy & Security Card
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BrandGreen.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(22.dp))
+                .alpha(if (serviceRunning) 0.65f else 1f)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("English-Only Voice & Command Gate", fontWeight = FontWeight.Bold, color = BrandEmerald, fontSize = 14.sp)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "• Non-English voice commands are silently ignored before hitting the screen or AI model.\n• Only compatible chat, reasoning, and vision models are loaded for screen control.\n• API keys are stored encrypted inside Android Keystore (AES-256-GCM).",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Privacy & Security",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 15.5.sp
                 )
+                Text(
+                    text = "• API keys stay encrypted in Android Keystore (AES-256-GCM).\n• Cloud backup and device transfer are disabled.\n• Public endpoints require HTTPS and temporary paste data is cleared automatically.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 18.sp
+                )
+                Spacer(Modifier.height(2.dp))
+                ToggleRow(
+                    label = "Redact passwords, OTPs & keys from AI",
+                    checked = safety.protectSensitiveFields,
+                    enabled = !serviceRunning
+                ) { v ->
+                    onUpdate { it.copy(protectSensitiveFields = v) }
+                }
+                ToggleRow(
+                    label = "Block AI screenshots on private screens",
+                    checked = safety.blockSensitiveScreenshots,
+                    enabled = !serviceRunning
+                ) { v ->
+                    onUpdate { it.copy(blockSensitiveScreenshots = v) }
+                }
             }
         }
 
-        // Configurable Tier 2 Confirmation Toggles
+        // Allowed Sensitive Actions Card (ON = AI performs automatically; OFF = modal Allow / Deny popup on screen)
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(22.dp))
+                .alpha(if (serviceRunning) 0.65f else 1f)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Tier 2 — Confirm Before Sensitive Actions", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Regular navigation, clicks, scrolling, and typing execute automatically (Tier 1, zero reply). Toggle confirmation checks below:",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Allowed Sensitive Actions",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.5.sp
                 )
-                Spacer(Modifier.height(4.dp))
-                ToggleRow("Confirm app uninstall / deactivate", safety.confirmUninstall) { v ->
-                    onUpdate { it.copy(confirmUninstall = v) }
+                Text(
+                    text = "Turn ON actions you want Slide-X to perform automatically without asking. Actions left OFF will pause and show an Allow / Deny popup on screen before running. Payments, UPI, banking, password vaults, and emergency calls are always blocked.",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 16.sp
+                )
+                ToggleRow("Allow password, OTP & login actions", !safety.confirmSensitiveAuth, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmSensitiveAuth = !allow) }
                 }
-                ToggleRow("Confirm delete all / factory reset", safety.confirmDelete) { v ->
-                    onUpdate { it.copy(confirmDelete = v) }
+                ToggleRow("Allow app uninstall / deactivate", !safety.confirmUninstall, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmUninstall = !allow) }
                 }
-                ToggleRow("Confirm security & lock changes", safety.confirmSecurityChanges) { v ->
-                    onUpdate { it.copy(confirmSecurityChanges = v) }
+                ToggleRow("Allow delete, clear data & factory reset", !safety.confirmDelete, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmDelete = !allow) }
                 }
-                ToggleRow("Confirm pressing Send on messages", safety.confirmSendMessage) { v ->
-                    onUpdate { it.copy(confirmSendMessage = v) }
+                ToggleRow("Allow security, lock, admin & sign out", !safety.confirmSecurityChanges, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmSecurityChanges = !allow) }
                 }
-                ToggleRow("Confirm publishing public posts", safety.confirmPublicPost) { v ->
-                    onUpdate { it.copy(confirmPublicPost = v) }
+                ToggleRow("Allow granting app permissions", !safety.confirmPermissions, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmPermissions = !allow) }
+                }
+                ToggleRow("Allow placing phone calls", !safety.confirmCalls, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmCalls = !allow) }
+                }
+                ToggleRow("Allow APK installs, downloads & exports", !safety.confirmDownloadsAndInstalls, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmDownloadsAndInstalls = !allow) }
+                }
+                ToggleRow("Allow pressing Send on messages", !safety.confirmSendMessage, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmSendMessage = !allow) }
+                }
+                ToggleRow("Allow publishing public posts", !safety.confirmPublicPost, enabled = !serviceRunning) { allow ->
+                    onUpdate { it.copy(confirmPublicPost = !allow) }
                 }
             }
         }
@@ -121,17 +170,43 @@ fun SafetyScreen(
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(
+                    if (checked) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outline
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(13.dp)
+            )
+        }
         Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = { if (enabled) onChange(it) }
+        )
     }
 }

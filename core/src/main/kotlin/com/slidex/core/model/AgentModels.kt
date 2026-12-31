@@ -23,12 +23,15 @@ data class ScreenNode(
     val clickable: Boolean,
     val editable: Boolean,
     val scrollable: Boolean,
-    val focused: Boolean
+    val focused: Boolean,
+    val isSensitive: Boolean = false,
+    val hint: String = ""
 ) {
     val bestLabel: String
         get() = when {
             text.isNotBlank() -> text.trim()
             contentDesc.isNotBlank() -> contentDesc.trim()
+            hint.isNotBlank() -> hint.trim()
             else -> ""
         }
 }
@@ -40,7 +43,8 @@ data class ScreenSnapshot(
     val screenHeight: Int,
     val nodes: List<ScreenNode>,
     val screenshotJpegBase64: String? = null,
-    val isTreeSparse: Boolean = false
+    val isTreeSparse: Boolean = false,
+    val hasSensitiveInput: Boolean = false
 ) {
     fun combinedVisibleText(): String = buildString {
         nodes.forEach { n ->
@@ -56,18 +60,6 @@ enum class GlobalActionType {
     RECENTS,
     NOTIFICATIONS,
     QUICK_SETTINGS
-}
-
-enum class GuideShape {
-    POINT,
-    CIRCLE,
-    ARROW,
-    RECT
-}
-
-enum class AgentMode(val label: String) {
-    AUTO("Do It"),
-    GUIDE("Guide Me")
 }
 
 sealed class AgentAction {
@@ -113,22 +105,11 @@ sealed class AgentAction {
 
     data class OpenApp(val appQuery: String) : AgentAction()
 
-    data class Guide(
-        val shape: GuideShape,
-        val x: Int,
-        val y: Int,
-        val toX: Int = x,
-        val toY: Int = y,
-        val radiusPx: Int = 64,
-        val widthPx: Int = 180,
-        val heightPx: Int = 72
-    ) : AgentAction()
-
     data class Wait(val durationMs: Long = 350L) : AgentAction()
 
     data class Done(val summary: String = "") : AgentAction()
 
-    data class Ignore(val reason: String = "non_english") : AgentAction()
+    data class Ignore(val reason: String = "unsupported_language") : AgentAction()
 
     data class Blocked(val reason: String) : AgentAction()
 }
@@ -146,19 +127,36 @@ data class SafetyDecision(
 )
 
 data class SafetySettings(
+    val protectSensitiveFields: Boolean = true,
+    val blockSensitiveScreenshots: Boolean = true,
+    val confirmSensitiveAuth: Boolean = true,
     val confirmUninstall: Boolean = true,
     val confirmDelete: Boolean = true,
     val confirmSecurityChanges: Boolean = true,
+    val confirmPermissions: Boolean = true,
+    val confirmCalls: Boolean = true,
+    val confirmDownloadsAndInstalls: Boolean = true,
     val confirmSendMessage: Boolean = true,
     val confirmPublicPost: Boolean = true,
-    val guideOverlayEnabled: Boolean = true,
     val typingRingEnabled: Boolean = true,
-    val cursorSpeedMultiplier: Float = 1.0f,
     val visionFallbackEnabled: Boolean = true,
-    val voiceLocale: String = "en-US",
     val maxStepsPerCommand: Int = 8,
-    val agentMode: AgentMode = AgentMode.AUTO,
-    val continuousVoiceEnabled: Boolean = false
+    val handsFreeVoiceEnabled: Boolean = true,
+    val allowVoiceBargeIn: Boolean = false,
+    val maxCommandDurationMs: Long = 45_000L
+)
+
+enum class AgentCycleState {
+    IDLE,
+    LISTENING,
+    PROCESSING,
+    EXECUTING,
+    COOLDOWN
+}
+
+data class AudioCommandResult(
+    val transcript: String,
+    val action: AgentAction? = null
 )
 
 sealed class AgentEvent {

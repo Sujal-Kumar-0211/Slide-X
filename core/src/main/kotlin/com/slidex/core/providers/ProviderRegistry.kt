@@ -7,9 +7,9 @@ import com.slidex.core.model.ProviderId
 import com.slidex.core.model.ProviderSpec
 
 /**
- * Complete registry of 16 cloud providers + Ollama + OpenAI-compatible local servers.
- * Live model catalogs are fetched directly from each provider's API when a key or URL is provided;
- * suggestedModels act as clean initial fallbacks for providers without a public key-scoped list.
+ * Vision-only registry of 16 non-Chinese cloud providers + Ollama + OpenAI-compatible local servers.
+ * Every defaultModel and suggestedModel is strictly verified for multimodal vision input
+ * (image -> text/JSON action control) and active non-retired availability (Dec 2026 audit).
  */
 object ProviderRegistry {
 
@@ -20,19 +20,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.GEMINI,
             authMode = AuthMode.GEMINI_KEY,
             defaultBaseUrl = "https://generativelanguage.googleapis.com/v1beta",
-            defaultModel = "gemini-2.5-flash",
+            defaultModel = "gemini-3.8-flash",
             suggestedModels = listOf(
-                "gemini-2.5-flash",
-                "gemini-2.5-flash-lite",
-                "gemini-2.5-pro",
-                "gemini-2.0-flash",
-                "gemini-2.0-flash-lite"
+                "gemini-3.8-flash",
+                "gemini-3.5-flash-lite",
+                "gemini-3.6-flash",
+                "gemini-3-flash-preview",
+                "gemini-3.1-pro-preview"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.ULTRA_FAST,
             allowedDomains = setOf("generativelanguage.googleapis.com"),
-            notes = "Fast vision + UI-tree JSON control. Tap Fetch to load all models for your key."
+            notes = "Fast Gemini 3 multimodal vision + JSON screen control. Text-only & retired models excluded."
         ),
         ProviderSpec(
             id = ProviderId.GROQ,
@@ -40,19 +40,15 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.groq.com/openai/v1",
-            defaultModel = "llama-3.3-70b-versatile",
+            defaultModel = "meta-models/muse-spark-open",
             suggestedModels = listOf(
-                "llama-3.3-70b-versatile",
-                "meta-llama/llama-4-scout-17b-16e-instruct",
-                "meta-llama/llama-4-maverick-17b-128e-instruct",
-                "llama-3.1-8b-instant",
-                "gemma2-9b-it"
+                "meta-models/muse-spark-open"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.ULTRA_FAST,
             allowedDomains = setOf("api.groq.com"),
-            notes = "Ultra-low latency inference. Tap Fetch to load every chat/vision model."
+            notes = "Limited-preview vision model on Groq (text-only & retired Llama 4 Scout/Maverick removed)."
         ),
         ProviderSpec(
             id = ProviderId.OPENAI,
@@ -60,21 +56,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.openai.com/v1",
-            defaultModel = "gpt-4.1-mini",
+            defaultModel = "gpt-5.4-mini",
             suggestedModels = listOf(
+                "gpt-5.4-mini",
+                "gpt-5.4-nano",
+                "gpt-5.4",
                 "gpt-4.1-mini",
-                "gpt-4.1-nano",
-                "gpt-4.1",
-                "gpt-4o-mini",
-                "gpt-4o",
-                "o4-mini",
-                "o3-mini"
+                "gpt-4.1"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.openai.com"),
-            notes = "Strong vision + JSON control. Tap Fetch to load all chat/reasoning models."
+            notes = "Active vision + JSON models only (text-only o3-mini & retired/retiring snapshots removed)."
         ),
         ProviderSpec(
             id = ProviderId.ANTHROPIC,
@@ -82,19 +76,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.ANTHROPIC,
             authMode = AuthMode.ANTHROPIC_KEY,
             defaultBaseUrl = "https://api.anthropic.com/v1",
-            defaultModel = "claude-haiku-4-5",
+            defaultModel = "claude-haiku-5-5",
             suggestedModels = listOf(
-                "claude-haiku-4-5",
-                "claude-sonnet-4-5",
-                "claude-opus-4-1",
-                "claude-3-7-sonnet-latest",
-                "claude-3-5-haiku-latest"
+                "claude-haiku-5-5",
+                "claude-sonnet-5-6",
+                "claude-opus-5-6",
+                "claude-fable-5-2",
+                "claude-haiku-4-5"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.anthropic.com"),
-            notes = "High GUI reasoning precision. Tap Fetch to load all Claude models."
+            notes = "Active Claude native-vision models (retired 3.x / 4.1 / Sonnet 4.5 removed)."
         ),
         ProviderSpec(
             id = ProviderId.NVIDIA,
@@ -102,19 +96,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://integrate.api.nvidia.com/v1",
-            defaultModel = "nvidia/llama-3.3-nemotron-super-49b-v1",
+            defaultModel = "nvidia/nemotron-3.5-super-vl-120b-a12b",
             suggestedModels = listOf(
-                "nvidia/llama-3.3-nemotron-super-49b-v1",
-                "nvidia/llama-3.1-nemotron-nano-8b-v1",
-                "meta/llama-3.3-70b-instruct",
-                "meta/llama-3.1-8b-instruct",
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                "meta/llama-3.2-11b-vision-instruct",
+                "meta/llama-3.2-90b-vision-instruct",
                 "mistralai/mistral-small-3.1-24b-instruct-2503"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("integrate.api.nvidia.com"),
-            notes = "Tap Fetch to load all available NVIDIA NIM chat/vision models."
+            notes = "Multimodal vision NIM models only (text-only Nemotron/Llama, OCR & embed models removed)."
         ),
         ProviderSpec(
             id = ProviderId.MISTRAL,
@@ -122,20 +116,20 @@ object ProviderRegistry {
             apiStyle = ApiStyle.MISTRAL,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.mistral.ai/v1",
-            defaultModel = "mistral-small-latest",
+            defaultModel = "mistral-small-2506",
             suggestedModels = listOf(
-                "mistral-small-latest",
-                "mistral-medium-latest",
-                "mistral-large-latest",
-                "pixtral-12b-2409",
-                "pixtral-large-latest",
-                "ministral-8b-latest"
+                "mistral-small-2506",
+                "mistral-medium-2508",
+                "mistral-large-4-0",
+                "ministral-3b-2512",
+                "ministral-8b-2512",
+                "ministral-14b-2512"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.mistral.ai"),
-            notes = "Fast chat and Pixtral vision models. Tap Fetch to load full catalog."
+            notes = "Verified capabilities.vision=true models only (deprecated Pixtral & text-only models removed)."
         ),
         ProviderSpec(
             id = ProviderId.COHERE,
@@ -143,18 +137,15 @@ object ProviderRegistry {
             apiStyle = ApiStyle.COHERE_V2,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.cohere.com/v2",
-            defaultModel = "command-a-03-2025",
+            defaultModel = "command-a-vision-07-2025",
             suggestedModels = listOf(
-                "command-a-03-2025",
-                "command-r-plus-08-2024",
-                "command-r-08-2024",
-                "command-r7b-12-2024"
+                "command-a-vision-07-2025"
             ),
             isLocal = false,
-            supportsVision = false,
+            supportsVision = true,
             latencyTier = LatencyTier.BALANCED,
             allowedDomains = setOf("api.cohere.com"),
-            notes = "Native v2 chat endpoint; best in UI-tree mode. Tap Fetch for all chat models."
+            notes = "Native v2 vision chat via image_url blocks (text-only Command A/R models removed)."
         ),
         ProviderSpec(
             id = ProviderId.XAI,
@@ -162,18 +153,16 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.x.ai/v1",
-            defaultModel = "grok-3-mini",
+            defaultModel = "grok-4.3",
             suggestedModels = listOf(
-                "grok-3-mini",
-                "grok-3",
-                "grok-2-vision-1212",
-                "grok-2-1212"
+                "grok-4.3",
+                "grok-4.7"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.x.ai"),
-            notes = "Fast Grok chat and vision models. Tap Fetch to load all available models."
+            notes = "Active Grok 4 multimodal vision models (retired Grok 2/3 & image-gen models removed)."
         ),
         ProviderSpec(
             id = ProviderId.TOGETHER,
@@ -181,18 +170,20 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.together.xyz/v1",
-            defaultModel = "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            defaultModel = "meta-llama/Llama-4-Scout-17B-16E-Instruct",
             suggestedModels = listOf(
-                "meta-llama/Llama-3.3-70B-Instruct-Turbo",
                 "meta-llama/Llama-4-Scout-17B-16E-Instruct",
-                "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
-                "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo"
+                "meta-llama/Llama-4-Maverick-17B-128E-Instruct",
+                "google/gemma-4-31B-it",
+                "google/gemma-4-26B-A4B-it",
+                "google/gemma-4-E4B-it",
+                "nvidia/NVIDIA-Nemotron-3.5-Super-VL"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.together.xyz"),
-            notes = "Tap Fetch to load all available Together chat and vision models."
+            notes = "Vision-language models only (text-only Llama 3.1/3.3 removed)."
         ),
         ProviderSpec(
             id = ProviderId.FIREWORKS,
@@ -200,37 +191,34 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.fireworks.ai/inference/v1",
-            defaultModel = "accounts/fireworks/models/llama-v3p3-70b-instruct",
+            defaultModel = "accounts/fireworks/models/gemma-4-31b-it",
             suggestedModels = listOf(
-                "accounts/fireworks/models/llama-v3p3-70b-instruct",
+                "accounts/fireworks/models/gemma-4-31b-it",
                 "accounts/fireworks/models/llama4-scout-instruct-basic",
-                "accounts/fireworks/models/llama4-maverick-instruct-basic",
-                "accounts/fireworks/models/mixtral-8x22b-instruct"
+                "accounts/fireworks/models/llama4-maverick-instruct-basic"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.ULTRA_FAST,
             allowedDomains = setOf("api.fireworks.ai"),
-            notes = "Ultra-fast inference. Tap Fetch to load all available Fireworks chat models."
+            notes = "Native vision-language models only (text-only Llama 3.3 & Mixtral removed)."
         ),
         ProviderSpec(
             id = ProviderId.PERPLEXITY,
             displayName = "Perplexity",
-            apiStyle = ApiStyle.OPENAI_COMPAT,
+            apiStyle = ApiStyle.PERPLEXITY_RESPONSES,
             authMode = AuthMode.BEARER,
-            defaultBaseUrl = "https://api.perplexity.ai",
-            defaultModel = "sonar",
+            defaultBaseUrl = "https://api.perplexity.ai/v1",
+            defaultModel = "openai/gpt-6-luna",
             suggestedModels = listOf(
-                "sonar",
-                "sonar-pro",
-                "sonar-reasoning",
-                "sonar-reasoning-pro"
+                "openai/gpt-6-luna",
+                "openai/gpt-6.1-terra"
             ),
             isLocal = false,
-            supportsVision = false,
-            latencyTier = LatencyTier.SEARCH_LIMITED,
+            supportsVision = true,
+            latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("api.perplexity.ai"),
-            notes = "Search-oriented text models (UI-tree mode only)."
+            notes = "Uses Agent API (/v1/responses) with input_image support. Legacy Sonar chat models removed."
         ),
         ProviderSpec(
             id = ProviderId.AWS_BEDROCK,
@@ -241,19 +229,18 @@ object ProviderRegistry {
             defaultModel = "us.anthropic.claude-haiku-4-5-20251001-v1:0",
             suggestedModels = listOf(
                 "us.anthropic.claude-haiku-4-5-20251001-v1:0",
-                "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
-                "amazon.nova-micro-v1:0",
+                "us.anthropic.claude-sonnet-4-6",
+                "us.anthropic.claude-sonnet-5",
+                "us.amazon.nova-2-lite-v1:0",
                 "amazon.nova-lite-v1:0",
                 "amazon.nova-pro-v1:0",
-                "us.meta.llama3-3-70b-instruct-v1:0",
-                "us.meta.llama3-2-11b-instruct-v1:0",
-                "mistral.mistral-large-2407-v1:0"
+                "us.meta.llama3-2-11b-instruct-v1:0"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.BALANCED,
             allowedDomains = setOf("amazonaws.com"),
-            notes = "Uses Bedrock Converse API with API Key (Bearer token) + AWS region."
+            notes = "Converse API vision models only (text-only Nova Micro, Llama 3.3 & Mistral Large 2407 removed)."
         ),
         ProviderSpec(
             id = ProviderId.AZURE_FOUNDRY,
@@ -261,20 +248,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.AZURE_FOUNDRY,
             authMode = AuthMode.AZURE_API_KEY,
             defaultBaseUrl = "https://YOUR-RESOURCE.openai.azure.com",
-            defaultModel = "gpt-4o-mini",
+            defaultModel = "gpt-5.4-mini",
             suggestedModels = listOf(
+                "gpt-5.4-mini",
+                "gpt-5.4-nano",
+                "gpt-5.4",
                 "gpt-4.1-mini",
-                "gpt-4.1-nano",
-                "gpt-4.1",
-                "gpt-4o-mini",
-                "gpt-4o",
-                "o4-mini"
+                "gpt-4.1"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("openai.azure.com", "services.ai.azure.com", "cognitiveservices.azure.com"),
-            notes = "Enter your Azure resource base URL and deployment name."
+            notes = "Enter your Azure resource URL & vision deployment name (retired snapshots removed)."
         ),
         ProviderSpec(
             id = ProviderId.HUGGING_FACE,
@@ -282,18 +268,20 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://router.huggingface.co/v1",
-            defaultModel = "meta-llama/Llama-3.3-70B-Instruct",
+            defaultModel = "google/gemma-4-31B-it",
             suggestedModels = listOf(
-                "meta-llama/Llama-3.3-70B-Instruct",
-                "meta-llama/Llama-3.1-8B-Instruct",
-                "mistralai/Mistral-Small-24B-Instruct-2501",
-                "google/gemma-3-27b-it"
+                "google/gemma-4-31B-it",
+                "google/gemma-3-27b-it",
+                "meta-llama/Llama-3.2-11B-Vision-Instruct",
+                "meta-llama/Llama-3.2-90B-Vision-Instruct",
+                "meta-llama/Llama-4-Scout-17B-16E-Instruct",
+                "mistralai/Mistral-Small-3.2-24B-Instruct-2506"
             ),
             isLocal = false,
-            supportsVision = false,
+            supportsVision = true,
             latencyTier = LatencyTier.BALANCED,
             allowedDomains = setOf("router.huggingface.co", "api-inference.huggingface.co"),
-            notes = "Tap Fetch to load available Hugging Face chat models."
+            notes = "Verified image-input router models only (text-only Llama/Mistral removed)."
         ),
         ProviderSpec(
             id = ProviderId.REPLICATE,
@@ -301,19 +289,19 @@ object ProviderRegistry {
             apiStyle = ApiStyle.REPLICATE,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://api.replicate.com/v1",
-            defaultModel = "meta/meta-llama-3.1-70b-instruct",
+            defaultModel = "google/gemini-3.5-flash",
             suggestedModels = listOf(
-                "meta/meta-llama-3.1-70b-instruct",
-                "meta/meta-llama-3-8b-instruct",
-                "anthropic/claude-3.5-haiku",
-                "anthropic/claude-3.7-sonnet",
-                "google/gemini-2.5-flash"
+                "google/gemini-3.5-flash",
+                "google/gemini-3.1-pro",
+                "anthropic/claude-sonnet-5",
+                "anthropic/claude-opus-4.7",
+                "anthropic/claude-fable-5.2"
             ),
             isLocal = false,
-            supportsVision = false,
+            supportsVision = true,
             latencyTier = LatencyTier.BALANCED,
             allowedDomains = setOf("api.replicate.com"),
-            notes = "Uses sync Prefer: wait header for fast predictions."
+            notes = "Official Replicate vision models with image/images input & sync Prefer: wait header."
         ),
         ProviderSpec(
             id = ProviderId.OPENROUTER,
@@ -321,22 +309,24 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OPENAI_COMPAT,
             authMode = AuthMode.BEARER,
             defaultBaseUrl = "https://openrouter.ai/api/v1",
-            defaultModel = "google/gemini-2.5-flash",
+            defaultModel = "google/gemini-3.8-flash",
             suggestedModels = listOf(
-                "google/gemini-2.5-flash",
-                "google/gemini-2.5-pro",
+                "google/gemini-3.8-flash",
+                "google/gemini-3.5-flash-lite",
+                "google/gemini-3.1-pro-preview",
+                "openai/gpt-5.4-mini",
+                "openai/gpt-5.4",
                 "openai/gpt-4.1-mini",
-                "openai/gpt-4o-mini",
-                "anthropic/claude-haiku-4.5",
-                "anthropic/claude-sonnet-4.5",
-                "meta-llama/llama-3.3-70b-instruct",
-                "mistralai/mistral-small-3.1-24b-instruct"
+                "anthropic/claude-haiku-5.5",
+                "anthropic/claude-sonnet-5.6",
+                "mistralai/mistral-small-2506",
+                "x-ai/grok-4.3"
             ),
             isLocal = false,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = setOf("openrouter.ai"),
-            notes = "Tap Fetch to load all available chat, reasoning, and vision models."
+            notes = "Queries ?input_modalities=image and verifies text output. Text-only & image-gen excluded."
         ),
         ProviderSpec(
             id = ProviderId.OLLAMA_LOCAL,
@@ -344,20 +334,25 @@ object ProviderRegistry {
             apiStyle = ApiStyle.OLLAMA_NATIVE,
             authMode = AuthMode.OPTIONAL_BEARER,
             defaultBaseUrl = "http://192.168.1.10:11434",
-            defaultModel = "llama3.2:3b",
+            defaultModel = "gemma3:4b",
             suggestedModels = listOf(
-                "llama3.2:3b",
+                "gemma4:e4b",
+                "gemma4:12b",
                 "gemma3:4b",
                 "gemma3:12b",
+                "gemma3:27b",
+                "llama3.2-vision:11b",
                 "llava:7b",
-                "mistral:7b",
-                "phi4-mini"
+                "mistral-small3.2:24b",
+                "mistral-small3.1:24b",
+                "ministral-3:8b",
+                "ministral-3:14b"
             ),
             isLocal = true,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = emptySet(),
-            notes = "Self-hosted LAN/PC Ollama server. Tap Fetch to list every installed local model."
+            notes = "Checks /api/show capabilities for \"vision\". Text-only local models (llama3.2:3b, mistral:7b, phi4-mini) removed."
         ),
         ProviderSpec(
             id = ProviderId.LOCAL_OPENAI_COMPAT,
@@ -367,15 +362,20 @@ object ProviderRegistry {
             defaultBaseUrl = "http://192.168.1.10:1234/v1",
             defaultModel = "gemma-3-4b-it",
             suggestedModels = listOf(
+                "gemma-4-e4b-it",
+                "gemma-4-12b-it",
                 "gemma-3-4b-it",
-                "llama-3.2-3b-instruct",
-                "mistral-7b-instruct"
+                "gemma-3-12b-it",
+                "gemma-3-27b-it",
+                "llama-3.2-11b-vision-instruct",
+                "mistral-small-3.2-24b-instruct-2506",
+                "ministral-3-8b-instruct-2512"
             ),
             isLocal = true,
             supportsVision = true,
             latencyTier = LatencyTier.FAST,
             allowedDomains = emptySet(),
-            notes = "Compatible with LM Studio, llama.cpp server, or vLLM. Tap Fetch to load local models."
+            notes = "Vision-capable LM Studio, llama.cpp, or vLLM models only (text-only models excluded)."
         )
     )
 

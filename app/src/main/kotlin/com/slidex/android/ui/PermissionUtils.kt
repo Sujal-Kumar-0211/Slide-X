@@ -15,17 +15,22 @@ object PermissionUtils {
 
     fun hasOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
 
+    fun hasMicrophone(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun hasAccessibility(context: Context): Boolean {
         if (SlideXAccessibilityService.connected.value) return true
         val enabledServices = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ).orEmpty()
-        return enabledServices.contains(context.packageName, ignoreCase = true)
+        val prefix = "${context.packageName}/"
+        return enabledServices.split(':').any { it.trim().startsWith(prefix, ignoreCase = true) }
     }
-
-    fun hasAudio(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     fun hasNotifications(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -60,6 +65,14 @@ object PermissionUtils {
         if (!safeStart(context, intent)) {
             safeStart(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+    }
+
+    fun openAppDetailsSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        safeStart(context, intent)
     }
 
     private fun safeStart(context: Context, intent: Intent): Boolean {

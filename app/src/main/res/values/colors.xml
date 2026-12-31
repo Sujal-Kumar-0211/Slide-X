@@ -5,5 +5,6 @@
     <color name="brand_emerald">#10B981</color>
     <color name="brand_forest">#045D33</color>
     <color name="surface_dark">#0D1410</color>
-    <color name="surface_light">#F8FBF9</color>
+    <color name="surface_light">#EEF6F1</color>
+    <color name="splash_bg">#000000</color>
 </resources>
